@@ -1,0 +1,61 @@
+body { background: #0f1b33; }
+.screen { min-height: 100vh; display: flex; flex-direction: column; color: #fff; }
+.topbar { background: #0a1426; }
+
+.sound-btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+.sound-btn[aria-pressed="true"] { border-color: #86efac; color: #bbf7d0; }
+
+.stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 2.2fr 1fr;
+  gap: 1.5rem;
+  padding: 2rem;
+}
+@media (max-width: 800px) { .stage { grid-template-columns: 1fr; } }
+
+.now {
+  background: #fff;
+  color: var(--text);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+}
+.label { margin: 0; font-size: clamp(1rem, 2vw, 1.5rem); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.big-number {
+  font-size: clamp(6rem, 18vw, 14rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--primary-dark);
+  font-variant-numeric: tabular-nums;
+  margin: 0.5rem 0;
+}
+.patient-name { font-size: clamp(1.6rem, 4vw, 3rem); font-weight: 700; }
+.now-meta { margin-top: 1.25rem; display: flex; gap: 1rem; align-items: center; font-size: 1.2rem; }
+.now-meta .badge { font-size: 1.1rem; padding: 0.3rem 1rem; }
+.time { color: var(--muted); }
+
+.now.flash { animation: flash 1s ease-in-out 3; }
+@keyframes flash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+  50% { box-shadow: 0 0 0 14px rgba(250, 204, 21, 0.85); }
+}
+@media (prefers-reduced-motion: reduce) { .now.flash { animation: none; } }
+
+.next { background: rgba(255, 255, 255, 0.06); border-radius: 18px; padding: 1.5rem; }
+.next h2 { font-size: 1.3rem; color: #cbd5e1; }
+.next ol { list-style: none; padding: 0; margin: 0; }
+.next li {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 1.35rem;
+}
+.next li b { font-variant-numeric: tabular-nums; color: #fde68a; min-width: 3.2rem; }
+.waiting-count { color: #94a3b8; margin-top: 1rem; }

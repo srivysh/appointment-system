@@ -1,0 +1,11 @@
+{
+  "api": {
+    "routes.js": "routes.estree.json",
+    "v1": {
+      "routes.js": "routes.estree.json",
+      "appointments": {
+        "end-points.js": "end-points.estree.json"
+      }
+    }
+  }
+}

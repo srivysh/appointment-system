@@ -1,0 +1,28 @@
+{
+  "name": "appointment-system",
+  "version": "1.0.0",
+  "description": "Appointment Registration & Notification System built with KeshavSoft libraries",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build:api": "node builder/build.js",
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "dom-primitive-bindings": "^1.9.1",
+    "hono": "^4.13.24",
+    "json-api-builder-alter-content": "^1.6.1",
+    "json-api-builder-create-app": "^1.4.3",
+    "json-api-builder-create-endpoints": "^1.7.1",
+    "json-api-builder-create-files": "^1.3.1",
+    "json-api-builder-create-folders": "^1.2.1",
+    "json-api-builder-insert-content": "^1.3.2",
+    "ws": "^8.23.2",
+    "ws-primitive-bindings": "github:keshavsoft/ws-primitive-bindings#1fde741aa49a66f0380f89b2930132b013048e3b"
+  }
+}

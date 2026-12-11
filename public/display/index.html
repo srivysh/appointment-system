@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Now Calling · Display</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <link rel="stylesheet" href="./display.css">
+</head>
+<body>
+  <div id="display-app" class="screen">
+    <header class="topbar">
+      <h1>Now Calling</h1>
+      <span id="conn" class="pill">Connecting…</span>
+      <button type="button" id="sound-btn" class="sound-btn" data-action="toggle-sound" aria-pressed="false">🔇 Sound off — click to enable</button>
+    </header>
+
+    <main class="stage">
+      <section id="now" class="now" aria-live="polite">
+        <p class="label">Appointment number</p>
+        <div id="now-number" class="big-number">---</div>
+        <div id="now-name" class="patient-name">Please wait to be called</div>
+        <div class="now-meta">
+          <span id="now-status"></span>
+          <span id="now-time" class="time"></span>
+        </div>
+      </section>
+
+      <aside class="next">
+        <h2>Up next</h2>
+        <ol id="up-next"></ol>
+        <p id="waiting-count" class="waiting-count"></p>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./index.js"></script>
+</body>
+</html>

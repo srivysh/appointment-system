@@ -1,0 +1,94 @@
+:root {
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --text: #172033;
+  --muted: #5d6779;
+  --line: #dfe4ec;
+  --primary: #1d4ed8;
+  --primary-dark: #1e3a8a;
+  --waiting: #92400e;
+  --waiting-bg: #fef3c7;
+  --called: #1e40af;
+  --called-bg: #dbeafe;
+  --completed: #166534;
+  --completed-bg: #dcfce7;
+  --danger: #b91c1c;
+  --radius: 10px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2 { margin: 0; }
+h2 { font-size: 1rem; margin-bottom: 0.9rem; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.5rem;
+  background: var(--primary-dark);
+  color: #fff;
+}
+.topbar h1 { font-size: 1.15rem; margin-right: auto; }
+.topbar a { color: #fff; }
+
+.pill {
+  font-size: 0.8rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: #fde68a;
+  color: #713f12;
+}
+.pill.online { background: #bbf7d0; color: #14532d; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+button {
+  font: inherit;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+}
+button:hover { border-color: var(--primary); }
+button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+button.primary:hover { background: var(--primary-dark); }
+button.danger { color: var(--danger); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
+input, select {
+  font: inherit;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+input:focus, select:focus, button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+.badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+}
+.badge-waiting { background: var(--waiting-bg); color: var(--waiting); }
+.badge-called { background: var(--called-bg); color: var(--called); }
+.badge-completed { background: var(--completed-bg); color: var(--completed); }
+
+.muted { color: var(--muted); }
+.message { min-height: 1.4rem; margin: 0.75rem 0 0; font-size: 0.9rem; }
+.message.error { color: var(--danger); }
+.message.ok { color: var(--completed); }

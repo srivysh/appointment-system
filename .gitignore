@@ -1,0 +1,3 @@
+node_modules/
+# Live appointment data (created automatically on first start)
+generated/data/appointments.json
