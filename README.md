@@ -7,6 +7,17 @@ A small clinic queue app with two screens:
 
 Data is stored in a JSON file. The CRUD layer is **generated** by KeshavSoft's JSON API Builder.
 
+## Live demo
+
+**https://appointment-system-nftt.onrender.com**
+
+- Doctor desk: https://appointment-system-nftt.onrender.com/doctor/
+- Display screen: https://appointment-system-nftt.onrender.com/display/
+
+Try it: open the doctor desk and the display side by side (or the display on your phone), register a patient, then click **Call next**. The display updates instantly. Click **Sound off — click to enable** on the display once to hear the chime and announcement.
+
+Hosted on Render's free plan, deployed from `render.yaml` in this repository. The service sleeps after 15 minutes without visitors, so the first visit can take about 50 seconds. The JSON file lives on the server's temporary disk, so saved appointments reset when the service restarts or redeploys.
+
 | Doctor desk | Display screen |
 | --- | --- |
 | ![Doctor desk](docs/screenshots/doctor.png) | ![Display screen](docs/screenshots/display.png) |
