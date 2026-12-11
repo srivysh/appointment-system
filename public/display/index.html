@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Now Calling · Display</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📢</text></svg>">
   <link rel="stylesheet" href="/shared/styles.css">
   <link rel="stylesheet" href="./display.css">
 </head>
@@ -12,7 +13,9 @@
     <header class="topbar">
       <h1>Now Calling</h1>
       <span id="conn" class="pill">Connecting…</span>
+      <time id="clock" class="clock"></time>
       <button type="button" id="sound-btn" class="sound-btn" data-action="toggle-sound" aria-pressed="false">🔇 Sound off — click to enable</button>
+      <button type="button" class="sound-btn" data-action="fullscreen" title="Full screen (for a TV)">⛶ Full screen</button>
     </header>
 
     <main class="stage">
@@ -26,10 +29,16 @@
         </div>
       </section>
 
-      <aside class="next">
-        <h2>Up next</h2>
-        <ol id="up-next"></ol>
-        <p id="waiting-count" class="waiting-count"></p>
+      <aside class="side">
+        <section class="panel">
+          <h2>Up next</h2>
+          <ol id="up-next" class="queue"></ol>
+          <p id="waiting-count" class="waiting-count"></p>
+        </section>
+        <section class="panel">
+          <h2>Recently called</h2>
+          <ol id="recent" class="queue recent"></ol>
+        </section>
       </aside>
     </main>
   </div>

@@ -1,18 +1,21 @@
 body { background: #0f1b33; }
 .screen { min-height: 100vh; display: flex; flex-direction: column; color: #fff; }
-.topbar { background: #0a1426; }
+.topbar { background: #0a1426; flex-wrap: wrap; }
+
+.clock { color: #cbd5e1; font-variant-numeric: tabular-nums; }
 
 .sound-btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+.sound-btn:hover { border-color: #fff; }
 .sound-btn[aria-pressed="true"] { border-color: #86efac; color: #bbf7d0; }
 
 .stage {
   flex: 1;
   display: grid;
-  grid-template-columns: 2.2fr 1fr;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
   gap: 1.5rem;
   padding: 2rem;
 }
-@media (max-width: 800px) { .stage { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .stage { grid-template-columns: minmax(0, 1fr); padding: 1rem; } }
 
 .now {
   background: #fff;
@@ -46,16 +49,23 @@ body { background: #0f1b33; }
 }
 @media (prefers-reduced-motion: reduce) { .now.flash { animation: none; } }
 
-.next { background: rgba(255, 255, 255, 0.06); border-radius: 18px; padding: 1.5rem; }
-.next h2 { font-size: 1.3rem; color: #cbd5e1; }
-.next ol { list-style: none; padding: 0; margin: 0; }
-.next li {
+.side { display: flex; flex-direction: column; gap: 1.5rem; }
+.panel { background: rgba(255, 255, 255, 0.06); border-radius: 18px; padding: 1.5rem; }
+.panel h2 { font-size: 1.3rem; color: #cbd5e1; }
+.queue { list-style: none; padding: 0; margin: 0; }
+.queue li {
   display: flex;
   gap: 1rem;
   align-items: baseline;
-  padding: 0.8rem 0;
+  padding: 0.7rem 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 1.35rem;
 }
-.next li b { font-variant-numeric: tabular-nums; color: #fde68a; min-width: 3.2rem; }
-.waiting-count { color: #94a3b8; margin-top: 1rem; }
+.queue li:last-child { border-bottom: 0; }
+.queue li b { font-variant-numeric: tabular-nums; color: #fde68a; min-width: 3.2rem; }
+.queue .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue .eta { font-size: 1rem; color: #94a3b8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.queue li.none { color: #94a3b8; }
+.recent li { font-size: 1.1rem; color: #cbd5e1; }
+.recent li b { color: #93c5fd; }
+.waiting-count { color: #94a3b8; margin: 0.75rem 0 0; }

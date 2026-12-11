@@ -1,11 +1,26 @@
 # Appointment Registration & Notification System
 
+[![Tests](https://github.com/srivysh/appointment-system/actions/workflows/test.yml/badge.svg)](https://github.com/srivysh/appointment-system/actions/workflows/test.yml)
+
 A small clinic queue app with two screens:
 
 - **Doctor desk** (`/doctor/`): register a patient (name + mobile), get an appointment number, see all appointments, call a patient, and change status (Waiting → Called → Completed).
 - **Display screen** (`/display/`): waiting-room screen showing the appointment being called, the patient's name, the latest status and who is up next. It updates instantly over WebSockets and plays a chime plus a spoken announcement when a new patient is called.
 
 Data is stored in a JSON file. The CRUD layer is **generated** by KeshavSoft's JSON API Builder.
+
+### Beyond the brief
+
+| Feature | Where |
+| --- | --- |
+| Live queue stats: waiting, completed, average wait, average consultation time | Doctor desk |
+| Estimated wait per patient (patients ahead × average consultation) | Doctor desk, display "Up next", token slip |
+| Search by name, mobile or number, plus status filters with counts | Doctor desk |
+| Printable token slip for the patient (number, position, estimated wait) | Doctor desk → **Token** |
+| One active appointment per mobile number (no double registration) | Server |
+| "Recently called" list, so a patient who missed their call sees their number | Display |
+| Live clock and a full-screen button for a waiting-room TV | Display |
+| 17 automated tests, run by GitHub Actions on Node 20 and 22 | `test/`, `.github/workflows/` |
 
 ## Live demo
 
@@ -54,6 +69,24 @@ npm run build:api
 
 A rebuild keeps any appointments already saved in `generated/data/appointments.json`.
 
+### Automated tests
+
+```bash
+npm test
+```
+
+Uses Node's built-in test runner (`node --test`), so no test framework is installed. The queue tests run against the real KeshavSoft-generated CRUD handlers and the real JSON file; the file is saved before the tests and restored afterwards. They cover:
+
+- sequential numbering, and 8 simultaneous registrations getting unique numbers and ids
+- validation (name, 10-digit mobile) and the duplicate-mobile rule
+- call next, calling out of order, auto-completing the previous patient, 404/409 errors
+- status rules (only Waiting / Called / Completed; Called = Call; Waiting = back in the queue)
+- the change events that drive the live screens
+- wait / consultation averages and per-patient estimates
+- formatting helpers, including HTML escaping of patient names
+
+GitHub Actions runs the same tests on every push (badge at the top).
+
 ---
 
 ## KeshavSoft repositories and packages used
@@ -73,7 +106,7 @@ A rebuild keeps any appointments already saved in `generated/data/appointments.j
 Repositories I looked at but did not use:
 
 - `appointment-notifier`, `appointment-notifier-v1` and `-v2`, and `appointment-booking`: these are ready-made appointment applications, which rule 4 forbids. I used them only to see which libraries KeshavSoft uses (`ws` on the server).
-- `json-to-dom-table` and `json-renderers`: these are declarative table renderers. A short template-string renderer was simpler to explain for a 5-column table.
+- `json-to-dom-table` and `json-renderers`: these are declarative table renderers. A short template-string renderer was simpler to explain for one small table.
 
 ### Notes from integrating the libraries
 
@@ -119,8 +152,8 @@ No front-end framework is used: the pages are plain HTML, CSS and ES modules.
 ### Request flow: "Call next patient"
 
 1. The doctor clicks the button. `dom-primitive-bindings` runs `onClick` in `public/doctor/actions.js`, which sends `POST /api/queue/call-next`.
-2. `queue-service.callNext()` takes a lock, lists appointments through the generated `list` handler, marks the previous `Called` appointment `Completed`, then sets the next waiting one to `Called` with a `calledAt` time. Both writes go through the generated `update` handler.
-3. The service emits `change { kind: "called", appointment }`. `live.js` sends `{ type: "state", event, appointments, current }` to every connected socket.
+2. `queue-service.callNext()` takes a lock, lists appointments through the generated `list` handler, marks the previous `Called` appointment `Completed` (with a `completedAt` time), then sets the next waiting one to `Called` with a `calledAt` time. Both writes go through the generated `update` handler.
+3. The service emits `change { kind: "called", appointment }`. `live.js` sends `{ type: "state", event, appointments, current, recent, stats }` to every connected socket.
 4. On each display, `ws-primitive-bindings` sends the `state` message to `onState`. That redraws the screen and, because `event.kind === "called"`, flashes the card and plays the announcement.
 
 ### Folder layout
@@ -136,7 +169,10 @@ server/
   appointments-store.js  data access through the generated CRUD router; write lock
   queue-service.js       business rules: numbers, call / call next, statuses, change events
   queue-routes.js        REST routes for the doctor desk
-  live.js                WebSocket hub
+  live.js                WebSocket hub (with a 25 s heartbeat)
+test/                    node:test suites for the queue rules and helpers
+.github/workflows/       GitHub Actions: npm test on Node 20 and 22
+render.yaml              Render blueprint used for the live demo
 public/
   shared/                styles, fetch wrapper, socket connector, formatting helpers
   doctor/                index.html, bindings.json, ws-bindings.json, actions.js, render.js
@@ -155,34 +191,40 @@ Each screen follows the KeshavSoft "3-file standard": `bindings.json` (what), `a
   "mobileNumber": "9848012345",
   "status": "Waiting",
   "createdAt": "2026-12-11T18:35:34.013Z",
-  "calledAt": null
+  "calledAt": null,
+  "completedAt": null
 }
 ```
 
-- `id` is assigned by the generated `create` handler.
-- `appointmentNo` is the next number after the highest existing one.
+- `id` is the record key. The generated `create` handler would use `Date.now()`, which can repeat when two patients register in the same millisecond, so the service passes an id that is always larger than every existing one.
+- `appointmentNo` is the number shown to patients: the next number after the highest existing one.
+- `calledAt` / `completedAt` give the wait time (registered → called) and consultation time (called → completed) used for the stats.
 - The **current** appointment (shown on the display) is the one with the latest `calledAt`, so its status still shows after the doctor marks it Completed.
 
 ### API
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/queue/state` | `{ appointments, current }` |
-| POST | `/api/queue/register` | body `{ name, mobile }`: validates and creates with the next number, status `Waiting` |
+| GET | `/api/queue/state` | `{ appointments, current, recent, stats }`; waiting appointments also carry `position` and `estimatedWaitMin` |
+| POST | `/api/queue/register` | body `{ name, mobile }`: validates and creates with the next number, status `Waiting` (409 if that mobile is already in the queue) |
 | POST | `/api/queue/call-next` | calls the lowest-numbered waiting patient |
 | POST | `/api/queue/:id/call` | calls a specific appointment (also used for "Call again") |
 | PUT | `/api/queue/:id/status` | body `{ status }`: `Waiting`, `Called` or `Completed` |
 | DELETE | `/api/queue/:id` | deletes an appointment |
 | GET/POST/PUT/DELETE | `/api/v1/appointments[/:id]` | raw generated CRUD (screens are notified after writes) |
 | GET | `/fs/file-sync` | generated: raw contents of the JSON file |
-| WS | `/ws` | server → client `{ type: "state", event, appointments, current }` |
+| GET | `/health` | health check for the hosting platform |
+| WS | `/ws` | server → client `{ type: "state", event, appointments, current, recent, stats }` |
 
 ### Design decisions
 
 - **Business rules sit next to the generated CRUD, not inside it.** Regenerating the backend never overwrites custom logic. The store calls the generated router in-process with Hono's `app.request()`, so every file read and write uses the generated handlers.
 - **One write at a time.** The generated handlers read, change and rewrite the whole file. `withLock()` runs operations in sequence, so two registrations cannot get the same number and one update cannot overwrite another.
 - **Full state in every message.** A display that refreshes or reconnects gets the complete state straight away (refresh recovery). The `event` field is `null` on connect, so a refreshed display does not replay the sound.
-- **Calling a patient completes the previous one,** which matches how a clinic works. "Mark completed" and the status dropdown let the doctor set any status manually.
+- **Calling a patient completes the previous one,** which matches how a clinic works. "Mark completed" and the status dropdown let the doctor set any status manually. Setting a patient back to `Waiting` clears their call time, so they rejoin the queue.
+- **One active appointment per mobile number.** A second registration while the first is Waiting or Called is refused with the existing number, which stops accidental double booking. After the visit is completed the number can register again.
+- **Estimated wait = patients ahead × average consultation time.** The patient with the doctor counts as one ahead. Until a consultation has been timed, 10 minutes is assumed; each patient counts as at least 1 minute.
+- **Stats and estimates are computed, not stored.** `getState()` derives them from the timestamps on every request, so they can never go out of date.
 
 ## Bonus features implemented
 
@@ -199,4 +241,7 @@ Each screen follows the KeshavSoft "3-file standard": `bindings.json` (what), `a
 4. Click **Call next patient**. The display shows the patient, flashes and plays the announcement (if sound is on).
 5. Call another patient. The previous one becomes Completed. Use the status dropdown or **Mark completed**: the display's status badge changes.
 6. Refresh the display. It recovers the current appointment immediately.
-7. Open `/fs/file-sync` or `generated/data/appointments.json` to see the stored JSON.
+7. Register the same mobile number twice. The second attempt is refused with the existing appointment number.
+8. Type in the search box or click a status filter. Click **Token** on a row to print the patient's slip.
+9. On the display, check "Up next" (estimated waits) and "Recently called", and try **Full screen**.
+10. Open `/fs/file-sync` or `generated/data/appointments.json` to see the stored JSON.

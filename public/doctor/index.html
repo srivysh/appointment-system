@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Doctor Desk · Appointments</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩺</text></svg>">
   <link rel="stylesheet" href="/shared/styles.css">
   <link rel="stylesheet" href="./doctor.css">
 </head>
@@ -20,7 +21,7 @@
       <form id="register-form" novalidate>
         <div class="field">
           <label for="name">Patient name</label>
-          <input id="name" name="name" autocomplete="off" required>
+          <input id="name" name="name" autocomplete="off" maxlength="60" required>
         </div>
         <div class="field">
           <label for="mobile">Mobile number</label>
@@ -28,7 +29,7 @@
         </div>
         <button type="submit" class="primary">Register &amp; get number</button>
       </form>
-      <p id="form-message" class="message" role="status"></p>
+      <div id="form-message" class="message" role="status"></div>
     </section>
 
     <section class="card">
@@ -38,11 +39,25 @@
         <button type="button" class="primary" data-action="call-next">Call next patient</button>
         <button type="button" data-action="complete-current" id="complete-current">Mark completed</button>
       </div>
-      <p id="counts" class="muted"></p>
+      <p id="next-hint" class="muted"></p>
+    </section>
+
+    <section class="stats wide" aria-label="Today's queue">
+      <div class="stat"><span class="stat-value" id="stat-waiting">0</span><span class="stat-label">Waiting</span></div>
+      <div class="stat"><span class="stat-value" id="stat-completed">0</span><span class="stat-label">Completed</span></div>
+      <div class="stat"><span class="stat-value" id="stat-total">0</span><span class="stat-label">Registered</span></div>
+      <div class="stat"><span class="stat-value" id="stat-wait">—</span><span class="stat-label">Avg. wait</span></div>
+      <div class="stat"><span class="stat-value" id="stat-consult">—</span><span class="stat-label">Avg. consultation</span></div>
     </section>
 
     <section class="card wide">
-      <h2>Appointments</h2>
+      <div class="list-head">
+        <h2>Appointments</h2>
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Search name, mobile or no." aria-label="Search appointments" autocomplete="off">
+          <div id="filters" class="filters" role="group" aria-label="Filter by status"></div>
+        </div>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -52,15 +67,19 @@
               <th>Mobile</th>
               <th>Registered</th>
               <th>Status</th>
+              <th>Est. wait</th>
               <th class="actions-col">Actions</th>
             </tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
-      <p id="empty" class="muted" hidden>No appointments yet. Register a patient to begin.</p>
+      <p id="empty" class="muted" hidden></p>
     </section>
   </main>
+
+  <!-- Filled in and printed when the desk clicks "Print token". -->
+  <section id="token-slip" class="token-slip" aria-hidden="true"></section>
 
   <script type="module" src="./index.js"></script>
 </body>

@@ -6,10 +6,20 @@ import { announce, isSoundOn, setSound } from "./sound.js";
 
 export const domActions = {
   onClick: (event) => {
-    if (!event.target.closest('[data-action="toggle-sound"]')) return;
-    const on = !isSoundOn();
-    setSound(on);
-    renderSoundButton(on);
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+
+    if (button.dataset.action === "toggle-sound") {
+      const on = !isSoundOn();
+      setSound(on);
+      renderSoundButton(on);
+    }
+
+    // Full screen for a waiting-room TV. Press Esc (or click again) to leave.
+    if (button.dataset.action === "fullscreen") {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen?.();
+    }
   }
 };
 
