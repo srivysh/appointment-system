@@ -1,38 +1,47 @@
 // Behaviour for the display screen.
 
 import { setConnection } from "/shared/live.js";
-import { renderState, flash, renderSoundButton } from "./render.js";
-import { announce, isSoundOn, setSound } from "./sound.js";
+import { renderState, flash, renderSoundButton, renderFullscreenButton } from "./render.js";
+import { announce, isSoundReady, isSoundWanted, enableSound, disableSound } from "./sound.js";
+
+async function toggleSound() {
+  if (isSoundReady()) disableSound();
+  else await enableSound();
+  renderSoundButton();
+}
 
 export const domActions = {
-  onClick: (event) => {
-    const button = event.target.closest("[data-action]");
-    if (!button) return;
+  onClick: async (event) => {
+    const action = event.target.closest("[data-action]")?.dataset.action;
 
-    if (button.dataset.action === "toggle-sound") {
-      const on = !isSoundOn();
-      setSound(on);
-      renderSoundButton(on);
+    if (action === "toggle-sound") return toggleSound();
+
+    // Full screen for a waiting-room TV. Esc (or the button) leaves it.
+    if (action === "fullscreen") {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen?.();
+      return renderFullscreenButton();
     }
 
-    // Full screen for a waiting-room TV. Press Esc (or click again) to leave.
-    if (button.dataset.action === "fullscreen") {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else document.documentElement.requestFullscreen?.();
+    // After a reload the sound choice is remembered, but the browser needs one
+    // click on the page before it lets audio play: any click unlocks it.
+    if (isSoundWanted() && !isSoundReady()) {
+      await enableSound();
+      renderSoundButton();
     }
   }
 };
 
 export const wsActions = {
-  onOpen: () => setConnection(true),
-  onClose: () => setConnection(false),
+  onOpen: () => setConnection("live"),
+  onClose: () => setConnection("reconnecting"),
 
-  // Every message carries the full state. `event` says what just changed;
-  // it is null for the snapshot sent on connect (e.g. after a refresh),
+  // Every message carries the whole public state. `event` says what just
+  // changed; it is null for the snapshot sent on connect (e.g. after a refresh),
   // so reconnecting never replays the sound.
   onState: (payload) => {
     renderState(payload);
-    if (payload.event?.kind === "called") {
+    if (payload.event?.kind === "called" && payload.event.appointment) {
       flash();
       announce(payload.event.appointment);
     }

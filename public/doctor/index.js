@@ -2,10 +2,11 @@
 
 import { bindEvents } from "/vendor/dom-primitive-bindings/index.js";
 import { connectLive } from "/shared/live.js";
+import { deskPin } from "/shared/api.js";
 import bindings from "./bindings.json" with { type: "json" };
 import wsBindings from "./ws-bindings.json" with { type: "json" };
 import { domActions, wsActions, refresh } from "./actions.js";
 
 bindEvents("doctor-app", bindings, domActions);
-connectLive(wsBindings, wsActions);
+connectLive(wsBindings, wsActions, { role: "doctor", pin: deskPin });
 refresh();

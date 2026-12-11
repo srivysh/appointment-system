@@ -11,3 +11,14 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # Optional: require a PIN for the doctor desk (the display stays public).
+      # - key: DESK_PIN
+      #   sync: false
+
+    # The free plan's disk is temporary: appointments are lost on restart or
+    # redeploy. On a paid instance, a persistent disk mounted over the data
+    # folder keeps them (appointments.json, its backup and the number counter):
+    # disk:
+    #   name: appointment-data
+    #   mountPath: /opt/render/project/src/generated/data
+    #   sizeGB: 1

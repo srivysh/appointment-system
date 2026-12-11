@@ -1,5 +1,10 @@
-// Business rules: appointment numbers, calling, status changes and queue stats.
-// Every change emits a "change" event; server/live.js pushes it to browsers.
+// Business rules: registration, numbering, calling, the status lifecycle and
+// queue stats. Every change emits a "change" event; server/live.js pushes it
+// to the screens.
+//
+// Lifecycle:   Waiting ──call──▶ Called ──complete──▶ Completed (final)
+//                 ▲                 │
+//                 └──back to queue──┘          Called ──call again──▶ Called
 
 import { EventEmitter } from "node:events";
 import {
@@ -8,21 +13,38 @@ import {
   createAppointment,
   updateAppointment,
   deleteAppointment,
+  issueAppointmentNo,
   withLock
 } from "./appointments-store.js";
 
 export const STATUSES = ["Waiting", "Called", "Completed"];
+
+// Which status each status may change to (through PUT /:id/status).
+export const TRANSITIONS = {
+  Waiting: ["Called"],
+  Called: ["Called", "Completed", "Waiting"],
+  Completed: []
+};
+
 export const queueEvents = new EventEmitter();
 
 // Used for wait estimates until real consultations have been timed.
 export const DEFAULT_CONSULT_MIN = 10;
 const RECENT_COUNT = 3;
+const UP_NEXT_COUNT = 5;
 
 const byNumber = (a, b) => a.appointmentNo - b.appointmentNo;
 const now = () => new Date().toISOString();
 const isActive = (a) => a.status === "Waiting" || a.status === "Called";
+const label = (a) => String(a.appointmentNo).padStart(3, "0");
 
-// ---------------------------------------------------------------- state
+async function findOrFail(all, id) {
+  const found = all.find((a) => String(a.id) === String(id));
+  if (!found) throw new HttpError(404, "Appointment not found.");
+  return found;
+}
+
+// ------------------------------------------------------------ state
 
 // The display shows the most recently called appointment, whatever its status now.
 function findCurrent(appointments) {
@@ -38,9 +60,7 @@ const oneDecimal = (n) => (n === null ? null : Math.round(n * 10) / 10);
 export function buildStats(appointments) {
   const count = (status) => appointments.filter((a) => a.status === status).length;
   // Wait = registered -> called. Consultation = called -> completed.
-  const waits = appointments
-    .filter((a) => a.calledAt)
-    .map((a) => minutesBetween(a.createdAt, a.calledAt));
+  const waits = appointments.filter((a) => a.calledAt).map((a) => minutesBetween(a.createdAt, a.calledAt));
   const consults = appointments
     .filter((a) => a.calledAt && a.completedAt)
     .map((a) => minutesBetween(a.calledAt, a.completedAt));
@@ -70,6 +90,7 @@ function withEstimates(appointments, stats) {
   });
 }
 
+// Full state, for the doctor desk.
 export async function getState() {
   const sorted = (await listAppointments()).sort(byNumber);
   const stats = buildStats(sorted);
@@ -82,14 +103,49 @@ export async function getState() {
   return { appointments: withEstimates(sorted, stats), current, recent, stats };
 }
 
-// ---------------------------------------------------------------- registration
+// ------------------------------------------------------------ display (public) view
+
+// "Lakshmi Iyer" -> "Lakshmi I." for the public queue lists.
+export const shortName = (name) => {
+  const parts = String(name).trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0]} ${parts.at(-1)[0]}.` : parts[0];
+};
+
+const publicCurrent = (a) =>
+  a && { appointmentNo: a.appointmentNo, patientName: a.patientName, status: a.status, calledAt: a.calledAt };
+
+// The waiting-room screen only gets what it shows: no mobile numbers, no ids,
+// and only the called patient's full name (it is announced anyway).
+export function toDisplayState({ appointments, current, recent }) {
+  const waiting = appointments.filter((a) => a.status === "Waiting");
+  return {
+    current: publicCurrent(current),
+    upNext: waiting.slice(0, UP_NEXT_COUNT).map((a) => ({
+      appointmentNo: a.appointmentNo,
+      name: shortName(a.patientName),
+      estimatedWaitMin: a.estimatedWaitMin
+    })),
+    waitingCount: waiting.length,
+    recent: recent.map((a) => ({ appointmentNo: a.appointmentNo, name: shortName(a.patientName), calledAt: a.calledAt }))
+  };
+}
+
+export const toDisplayEvent = (event) =>
+  event && { kind: event.kind, appointment: publicCurrent(event.appointment) ?? null };
+
+// ------------------------------------------------------------ registration
+
+const NAME_PATTERN = /^[\p{L}][\p{L} .'-]*$/u; // letters, spaces, . ' -
 
 function validatePatient({ name, mobile } = {}) {
   const patientName = String(name ?? "").trim().replace(/\s+/g, " ");
-  const mobileNumber = String(mobile ?? "").replace(/\s+/g, "");
-  if (patientName.length < 2) throw new HttpError(400, "Enter the patient's name.");
+  const mobileNumber = String(mobile ?? "").replace(/[\s-]+/g, "");
+  if (patientName.length < 2) throw new HttpError(400, "Enter the patient's name (at least 2 letters).");
   if (patientName.length > 60) throw new HttpError(400, "Patient name is too long (60 characters max).");
-  if (!/^\d{10}$/.test(mobileNumber)) throw new HttpError(400, "Mobile number must be 10 digits.");
+  if (!NAME_PATTERN.test(patientName)) {
+    throw new HttpError(400, "Patient name can only contain letters, spaces, dots, apostrophes and hyphens.");
+  }
+  if (!/^\d{10}$/.test(mobileNumber)) throw new HttpError(400, "Mobile number must be exactly 10 digits.");
   return { patientName, mobileNumber };
 }
 
@@ -98,20 +154,19 @@ export async function registerPatient(input) {
   return withLock(async () => {
     const all = await listAppointments();
 
-    // One active appointment per mobile number: stops double registration.
+    // One active appointment per mobile number: stops double registration
+    // (including a double-clicked Register button).
     const existing = all.find((a) => isActive(a) && a.mobileNumber === patient.mobileNumber);
     if (existing) {
-      const no = String(existing.appointmentNo).padStart(3, "0");
-      throw new HttpError(409, `This mobile number is already in the queue (appointment ${no}).`);
+      throw new HttpError(409, `This mobile number is already in the queue (appointment ${label(existing)}).`);
     }
 
-    const appointmentNo = all.reduce((max, a) => Math.max(max, a.appointmentNo ?? 0), 0) + 1;
     // The generated handler would use Date.now() as the id, which repeats if two
     // patients register in the same millisecond. Always pick a larger id.
     const id = all.reduce((max, a) => Math.max(max, Number(a.id) || 0), Date.now() - 1) + 1;
     const created = await createAppointment({
       id,
-      appointmentNo,
+      appointmentNo: issueAppointmentNo(all),
       ...patient,
       status: "Waiting",
       createdAt: now(),
@@ -123,20 +178,20 @@ export async function registerPatient(input) {
   });
 }
 
-// ---------------------------------------------------------------- calling
+// ------------------------------------------------------------ calling
 
-// Calling a patient finishes the one currently with the doctor.
+// Calling a patient finishes the one currently with the doctor, so only one
+// appointment is ever "Called".
 async function callUnlocked(all, target) {
+  if (target.status === "Completed") {
+    throw new HttpError(409, `Appointment ${label(target)} is already completed.`);
+  }
   for (const a of all) {
     if (a.status === "Called" && String(a.id) !== String(target.id)) {
       await updateAppointment(a.id, { status: "Completed", completedAt: now() });
     }
   }
-  const called = await updateAppointment(target.id, {
-    status: "Called",
-    calledAt: now(),
-    completedAt: null
-  });
+  const called = await updateAppointment(target.id, { status: "Called", calledAt: now(), completedAt: null });
   queueEvents.emit("change", { kind: "called", appointment: called });
   return called;
 }
@@ -144,9 +199,7 @@ async function callUnlocked(all, target) {
 export function callAppointment(id) {
   return withLock(async () => {
     const all = await listAppointments();
-    const target = all.find((a) => String(a.id) === String(id));
-    if (!target) throw new HttpError(404, "Appointment not found.");
-    return callUnlocked(all, target);
+    return callUnlocked(all, await findOrFail(all, id));
   });
 }
 
@@ -159,31 +212,45 @@ export function callNext() {
   });
 }
 
-// ---------------------------------------------------------------- status
+// ------------------------------------------------------------ status
 
 export async function setStatus(id, status) {
   if (!STATUSES.includes(status)) {
     throw new HttpError(400, `Status must be one of: ${STATUSES.join(", ")}.`);
   }
-  // Setting "Called" is the same as pressing Call: it updates the display.
-  if (status === "Called") return callAppointment(id);
-
-  const changes =
-    status === "Completed"
-      ? { status, completedAt: now() }
-      : { status, calledAt: null, completedAt: null }; // back to Waiting = back in the queue
 
   return withLock(async () => {
+    const all = await listAppointments();
+    const target = await findOrFail(all, id);
+
+    if (!TRANSITIONS[target.status].includes(status)) {
+      throw new HttpError(409, `Appointment ${label(target)} is ${target.status}; it cannot be set to ${status}.`);
+    }
+    // "Called" is the same as pressing Call: it completes the previous patient
+    // and makes the display announce this one.
+    if (status === "Called") return callUnlocked(all, target);
+
+    const changes =
+      status === "Completed"
+        ? { status, completedAt: now() }
+        : { status, calledAt: null, completedAt: null }; // back to Waiting = back in the queue
     const updated = await updateAppointment(id, changes);
     queueEvents.emit("change", { kind: "status", appointment: updated });
     return updated;
   });
 }
 
+// The patient with the doctor must be completed (or sent back) before deletion,
+// so the display never shows a deleted appointment as current.
 export function removeAppointment(id) {
   return withLock(async () => {
+    const all = await listAppointments();
+    const target = await findOrFail(all, id);
+    if (target.status === "Called") {
+      throw new HttpError(409, `Appointment ${label(target)} is with the doctor. Complete it before deleting.`);
+    }
     await deleteAppointment(id);
-    queueEvents.emit("change", { kind: "deleted", id });
+    queueEvents.emit("change", { kind: "deleted", appointment: target });
     return { deleted: true };
   });
 }

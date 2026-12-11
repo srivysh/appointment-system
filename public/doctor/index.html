@@ -11,13 +11,15 @@
 <body>
   <header class="topbar">
     <h1>Doctor Desk</h1>
-    <span id="conn" class="pill">Connecting…</span>
+    <span id="conn" class="pill" role="status">Connecting…</span>
     <a href="/display/" target="_blank" rel="noopener">Open display screen ↗</a>
   </header>
 
   <main id="doctor-app" class="layout">
-    <section class="card">
-      <h2>Register patient</h2>
+    <div id="banner" class="banner wide" role="alert" hidden></div>
+
+    <section class="card" aria-labelledby="register-title">
+      <h2 id="register-title">Register patient</h2>
       <form id="register-form" novalidate>
         <div class="field">
           <label for="name">Patient name</label>
@@ -27,32 +29,32 @@
           <label for="mobile">Mobile number</label>
           <input id="mobile" name="mobile" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="off" required>
         </div>
-        <button type="submit" class="primary">Register &amp; get number</button>
+        <button type="submit" id="register-btn" class="primary">Register &amp; get number</button>
       </form>
-      <div id="form-message" class="message" role="status"></div>
+      <div id="form-message" class="message" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="card">
-      <h2>With the doctor now</h2>
-      <div id="current" class="current"></div>
+    <section class="card" aria-labelledby="current-title">
+      <h2 id="current-title">With the doctor now</h2>
+      <div id="current" class="current"><span class="muted">Loading…</span></div>
       <div class="current-actions">
-        <button type="button" class="primary" data-action="call-next">Call next patient</button>
-        <button type="button" data-action="complete-current" id="complete-current">Mark completed</button>
+        <button type="button" id="call-next" class="primary" data-action="call-next" disabled>Call next patient</button>
+        <button type="button" id="complete-current" data-action="complete-current" disabled>Mark completed</button>
       </div>
       <p id="next-hint" class="muted"></p>
     </section>
 
     <section class="stats wide" aria-label="Today's queue">
-      <div class="stat"><span class="stat-value" id="stat-waiting">0</span><span class="stat-label">Waiting</span></div>
-      <div class="stat"><span class="stat-value" id="stat-completed">0</span><span class="stat-label">Completed</span></div>
-      <div class="stat"><span class="stat-value" id="stat-total">0</span><span class="stat-label">Registered</span></div>
-      <div class="stat"><span class="stat-value" id="stat-wait">—</span><span class="stat-label">Avg. wait</span></div>
-      <div class="stat"><span class="stat-value" id="stat-consult">—</span><span class="stat-label">Avg. consultation</span></div>
+      <div class="stat"><span class="stat-value" id="stat-waiting">–</span><span class="stat-label">Waiting</span></div>
+      <div class="stat"><span class="stat-value" id="stat-completed">–</span><span class="stat-label">Completed</span></div>
+      <div class="stat"><span class="stat-value" id="stat-total">–</span><span class="stat-label">Registered</span></div>
+      <div class="stat"><span class="stat-value" id="stat-wait">–</span><span class="stat-label">Avg. wait</span></div>
+      <div class="stat"><span class="stat-value" id="stat-consult">–</span><span class="stat-label">Avg. consultation</span></div>
     </section>
 
-    <section class="card wide">
+    <section class="card wide" aria-labelledby="list-title">
       <div class="list-head">
-        <h2>Appointments</h2>
+        <h2 id="list-title">Appointments</h2>
         <div class="toolbar">
           <input id="search" type="search" placeholder="Search name, mobile or no." aria-label="Search appointments" autocomplete="off">
           <div id="filters" class="filters" role="group" aria-label="Filter by status"></div>
@@ -62,23 +64,23 @@
         <table>
           <thead>
             <tr>
-              <th>No.</th>
-              <th>Patient</th>
-              <th>Mobile</th>
-              <th>Registered</th>
-              <th>Status</th>
-              <th>Est. wait</th>
-              <th class="actions-col">Actions</th>
+              <th scope="col">No.</th>
+              <th scope="col">Patient</th>
+              <th scope="col">Mobile</th>
+              <th scope="col">Registered</th>
+              <th scope="col">Status</th>
+              <th scope="col">Est. wait</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
-      <p id="empty" class="muted" hidden></p>
+      <p id="empty" class="empty">Loading appointments…</p>
     </section>
   </main>
 
-  <!-- Filled in and printed when the desk clicks "Print token". -->
+  <!-- Filled in and printed when the desk clicks "Token". -->
   <section id="token-slip" class="token-slip" aria-hidden="true"></section>
 
   <script type="module" src="./index.js"></script>

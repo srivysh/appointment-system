@@ -1,12 +1,15 @@
+/* Waiting-room screen: dark background, very large number, readable from across a room. */
+
 body { background: #0f1b33; }
 .screen { min-height: 100vh; display: flex; flex-direction: column; color: #fff; }
 .topbar { background: #0a1426; flex-wrap: wrap; }
 
 .clock { color: #cbd5e1; font-variant-numeric: tabular-nums; }
 
-.sound-btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.35); }
-.sound-btn:hover { border-color: #fff; }
-.sound-btn[aria-pressed="true"] { border-color: #86efac; color: #bbf7d0; }
+.bar-btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+.bar-btn:hover:not(:disabled) { border-color: #fff; color: #fff; }
+.bar-btn[data-state="on"] { border-color: #86efac; color: #bbf7d0; }
+.bar-btn[data-state="pending"] { border-color: #fde68a; color: #fde68a; }
 
 .stage {
   flex: 1;
@@ -17,6 +20,7 @@ body { background: #0f1b33; }
 }
 @media (max-width: 800px) { .stage { grid-template-columns: minmax(0, 1fr); padding: 1rem; } }
 
+/* ---- current appointment ---- */
 .now {
   background: #fff;
   color: var(--text);
@@ -28,30 +32,34 @@ body { background: #0f1b33; }
   text-align: center;
   padding: 2rem;
 }
-.label { margin: 0; font-size: clamp(1rem, 2vw, 1.5rem); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.label { margin: 0; font-size: clamp(1rem, 2vw, 1.6rem); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .big-number {
-  font-size: clamp(6rem, 18vw, 14rem);
+  font-size: clamp(6rem, 20vw, 17rem);
   font-weight: 800;
   line-height: 1;
   color: var(--primary-dark);
   font-variant-numeric: tabular-nums;
   margin: 0.5rem 0;
 }
-.patient-name { font-size: clamp(1.6rem, 4vw, 3rem); font-weight: 700; }
-.now-meta { margin-top: 1.25rem; display: flex; gap: 1rem; align-items: center; font-size: 1.2rem; }
-.now-meta .badge { font-size: 1.1rem; padding: 0.3rem 1rem; }
+.patient-name { font-size: clamp(1.8rem, 4.5vw, 3.4rem); font-weight: 700; }
+.now-meta { margin-top: 1.25rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1rem; align-items: center; font-size: clamp(1rem, 1.6vw, 1.3rem); }
+.now-meta .badge { font-size: inherit; padding: 0.35rem 1rem; }
 .time { color: var(--muted); }
+
+.now.is-idle .big-number { color: #cbd5e1; }
+.now.is-idle .patient-name { color: var(--muted); font-weight: 600; }
 
 .now.flash { animation: flash 1s ease-in-out 3; }
 @keyframes flash {
   0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
   50% { box-shadow: 0 0 0 14px rgba(250, 204, 21, 0.85); }
 }
-@media (prefers-reduced-motion: reduce) { .now.flash { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .now.flash { animation: none; outline: 8px solid #facc15; } }
 
+/* ---- queue panels ---- */
 .side { display: flex; flex-direction: column; gap: 1.5rem; }
-.panel { background: rgba(255, 255, 255, 0.06); border-radius: 18px; padding: 1.5rem; }
-.panel h2 { font-size: 1.3rem; color: #cbd5e1; }
+.panel { background: rgba(255, 255, 255, 0.07); border-radius: 18px; padding: 1.5rem; }
+.panel h2 { font-size: clamp(1.1rem, 1.6vw, 1.4rem); color: #e2e8f0; }
 .queue { list-style: none; padding: 0; margin: 0; }
 .queue li {
   display: flex;
@@ -59,13 +67,13 @@ body { background: #0f1b33; }
   align-items: baseline;
   padding: 0.7rem 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 1.35rem;
+  font-size: clamp(1.15rem, 1.8vw, 1.5rem);
 }
 .queue li:last-child { border-bottom: 0; }
-.queue li b { font-variant-numeric: tabular-nums; color: #fde68a; min-width: 3.2rem; }
+.queue li b { font-variant-numeric: tabular-nums; color: #fde68a; min-width: 3.4rem; }
 .queue .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.queue .eta { font-size: 1rem; color: #94a3b8; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.queue li.none { color: #94a3b8; }
-.recent li { font-size: 1.1rem; color: #cbd5e1; }
+.queue .eta { font-size: 0.75em; color: #a8b3c4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.queue li.none { color: #a8b3c4; }
+.recent li { font-size: clamp(1rem, 1.4vw, 1.2rem); color: #cbd5e1; }
 .recent li b { color: #93c5fd; }
-.waiting-count { color: #94a3b8; margin: 0.75rem 0 0; }
+.waiting-count { color: #a8b3c4; margin: 0.75rem 0 0; }

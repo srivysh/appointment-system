@@ -1,25 +1,36 @@
 // Turns the server state into HTML for the doctor screen.
 
-import {
-  formatNo,
-  formatTime,
-  formatWait,
-  formatMinutes,
-  escapeHtml,
-  statusClass
-} from "/shared/format.js";
+import { formatNo, formatTime, formatWait, formatMinutes, escapeHtml, statusClass } from "/shared/format.js";
 
-const STATUSES = ["Waiting", "Called", "Completed"];
-const FILTERS = ["All", ...STATUSES];
+const FILTERS = ["All", "Waiting", "Called", "Completed"];
 
 const $ = (id) => document.getElementById(id);
 
 // ------------------------------------------------------------ table
 
-const statusSelect = (a) => `
-  <select data-action="status" data-id="${a.id}" aria-label="Status of appointment ${a.appointmentNo}">
-    ${STATUSES.map((s) => `<option ${s === a.status ? "selected" : ""}>${s}</option>`).join("")}
-  </select>`;
+const button = (action, a, text, extra = "") =>
+  `<button type="button" data-action="${action}" data-id="${a.id}" data-no="${a.appointmentNo}" ${extra}>${text}</button>`;
+
+// Only the actions that are valid for the appointment's status are shown
+// (the server enforces the same rules).
+function rowActions(a) {
+  const no = formatNo(a.appointmentNo);
+  if (a.status === "Waiting") {
+    return [
+      button("call", a, "Call", `class="primary" aria-label="Call ${no}"`),
+      button("print-token", a, "Token", `aria-label="Print token for ${no}"`),
+      button("delete", a, "Delete", `class="danger" aria-label="Delete ${no}"`)
+    ].join("");
+  }
+  if (a.status === "Called") {
+    return [
+      button("complete", a, "Complete", `class="primary" aria-label="Mark ${no} completed"`),
+      button("call", a, "Call again", `aria-label="Announce ${no} again"`),
+      button("requeue", a, "Back to queue", `aria-label="Move ${no} back to waiting"`)
+    ].join("");
+  }
+  return button("delete", a, "Delete", `class="danger" aria-label="Delete ${no}"`);
+}
 
 const row = (a) => `
   <tr class="is-${a.status.toLowerCase()}">
@@ -29,12 +40,7 @@ const row = (a) => `
     <td>${formatTime(a.createdAt)}</td>
     <td><span class="${statusClass(a.status)}">${a.status}</span></td>
     <td class="wait">${a.status === "Waiting" ? formatWait(a.estimatedWaitMin) : ""}</td>
-    <td><div class="actions">
-      <button type="button" data-action="call" data-id="${a.id}">${a.status === "Waiting" ? "Call" : "Call again"}</button>
-      ${statusSelect(a)}
-      <button type="button" data-action="print-token" data-id="${a.id}" title="Print a token slip for the patient">Token</button>
-      <button type="button" class="danger" data-action="delete" data-id="${a.id}" data-no="${a.appointmentNo}">Delete</button>
-    </div></td>
+    <td><div class="actions">${rowActions(a)}</div></td>
   </tr>`;
 
 // Search matches the name, the mobile number or the appointment number.
@@ -56,12 +62,13 @@ function renderTable(appointments, view) {
   const empty = $("empty");
   empty.hidden = shown.length > 0;
   empty.textContent = appointments.length
-    ? "No appointments match this search."
+    ? "No appointments match this search or filter."
     : "No appointments yet. Register a patient to begin.";
 
   const count = (s) => (s === "All" ? appointments.length : appointments.filter((a) => a.status === s).length);
   $("filters").innerHTML = FILTERS.map(
-    (s) => `<button type="button" data-action="filter" data-status="${s}" aria-pressed="${s === view.status}">${s} <span class="count">${count(s)}</span></button>`
+    (s) =>
+      `<button type="button" data-action="filter" data-status="${s}" aria-pressed="${s === view.status}">${s} <span class="count">${count(s)}</span></button>`
   ).join("");
 }
 
@@ -78,10 +85,11 @@ function renderCurrent(current, appointments) {
     : `<span class="muted">No one has been called yet.</span>`;
 
   const completeBtn = $("complete-current");
-  completeBtn.disabled = !current || current.status !== "Called";
+  completeBtn.disabled = current?.status !== "Called";
   completeBtn.dataset.id = current?.id ?? "";
 
   const next = appointments.find((a) => a.status === "Waiting");
+  $("call-next").disabled = !next;
   $("next-hint").textContent = next
     ? `Next in line: ${formatNo(next.appointmentNo)} · ${next.patientName}`
     : "Nobody is waiting.";
@@ -101,15 +109,30 @@ export function renderState({ appointments, current, stats }, view) {
   renderStats(stats);
 }
 
-// ------------------------------------------------------------ messages + token
+// ------------------------------------------------------------ messages
 
 export function showMessage(text, kind = "ok", printId = null) {
   const el = $("form-message");
   el.className = `message ${kind}`;
-  el.innerHTML = escapeHtml(text) + (printId
-    ? ` <button type="button" class="link" data-action="print-token" data-id="${printId}">Print token slip</button>`
-    : "");
+  el.innerHTML =
+    escapeHtml(text) +
+    (printId ? ` <button type="button" class="link" data-action="print-token" data-id="${printId}">Print token slip</button>` : "");
 }
+
+// Page-level problem (e.g. the server cannot be reached). null hides it.
+export function showBanner(text) {
+  const el = $("banner");
+  el.hidden = !text;
+  el.textContent = text ?? "";
+}
+
+export function setRegistering(busy) {
+  const btn = $("register-btn");
+  btn.disabled = busy;
+  btn.textContent = busy ? "Registering…" : "Register & get number";
+}
+
+// ------------------------------------------------------------ token slip
 
 // Fills the hidden slip and opens the browser's print dialog.
 export function printToken(a) {

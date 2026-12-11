@@ -1,3 +1,7 @@
 node_modules/
-# Live appointment data (created automatically on first start)
-generated/data/appointments.json
+
+# Live data: appointments, backup, number counter (created on first start)
+generated/data/*
+
+# Throwaway data created by npm test
+.test-data/
