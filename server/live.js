@@ -12,7 +12,24 @@ export function attachLive(httpServer) {
 
   const message = async (event = null) => JSON.stringify({ type: "state", event, ...(await getState()) });
 
+  // Heartbeat: ping every 25 s. Hosting proxies close idle sockets, and a
+  // display can sit idle for a long time; a socket that misses a pong is dropped
+  // (the browser then reconnects on its own).
+  const heartbeat = setInterval(() => {
+    for (const client of wss.clients) {
+      if (client.isAlive === false) {
+        client.terminate();
+        continue;
+      }
+      client.isAlive = false;
+      client.ping();
+    }
+  }, 25_000);
+  wss.on("close", () => clearInterval(heartbeat));
+
   wss.on("connection", async (socket) => {
+    socket.isAlive = true;
+    socket.on("pong", () => (socket.isAlive = true));
     try {
       socket.send(await message());
     } catch (err) {

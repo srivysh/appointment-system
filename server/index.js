@@ -28,6 +28,9 @@ app.onError((err, c) => {
   return c.json({ error: "Something went wrong on the server." }, 500);
 });
 
+// Health check for the hosting platform.
+app.get("/health", (c) => c.json({ ok: true }));
+
 // Business routes used by the doctor screen.
 app.route("/api/queue", queueRoutes);
 

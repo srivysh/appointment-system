@@ -1,0 +1,13 @@
+# Render blueprint: one Node web service (HTTP + WebSocket on the same port).
+services:
+  - type: web
+    name: appointment-system
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
